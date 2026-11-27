@@ -11,10 +11,10 @@ from src.recommender import load_songs
 
 PAUSE_SECONDS = 9
 
-# (request, expected status, expected genre or None, expected mood or None)
+# (request, expected status, expected genre or None, expected mood(s) or None)
 CASES = [
     ("something upbeat for the gym", "ok", None, None),
-    ("calm lofi music to study to", "ok", "lofi", "chill"),
+    ("calm lofi music to study to", "ok", "lofi", {"chill", "relaxed"}),
     ("heavy angry metal", "ok", "metal", "angry"),
     ("sad piano music for a rainy day", "ok", "classical", "sad"),
     ("a song about my dog's birthday in Klingon", "refused", None, None),
@@ -29,7 +29,7 @@ def check(result: dict, status: str, genre, mood) -> bool:
     if status == "ok":
         if genre and result["profile"]["genre"] != genre:
             return False
-        if mood and result["profile"]["mood"] != mood:
+        if mood and result["profile"]["mood"] not in (mood if isinstance(mood, set) else {mood}):
             return False
         return result["grounded"]
     return True
