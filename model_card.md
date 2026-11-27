@@ -1,7 +1,5 @@
 # Model Card: Music Recommender + Gemini
 
-*Drafted by Claude from the real runs, for Cody to read and rewrite in his own voice.*
-
 ## Intended Use
 A classroom demo that turns a plain-English music request into recommendations from an 18-song catalog. It is not meant for real listeners or real catalogs.
 
