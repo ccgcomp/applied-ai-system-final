@@ -32,7 +32,7 @@ This is low risk, but someone could try to prompt-inject through the request (fo
 ## What Surprised Me in Reliability Testing
 1. A low score was not always the model's fault. Two of the six first-run failures were rate limits, and my eval counted them as failures until I separated errors from failures.
 2. The model changed its answer between runs for the same input, so one passing run does not prove much.
-3. The guardrail worked on the Klingon request in all three runs, but the "no valid profile" refusal path never exercised the low-score threshold (1.5). All real demo requests scored far above it, so that threshold is untested by live data.
+3. The guardrail refused the Klingon request every time it got a response (2 demo runs, 2 eval runs), but the "no valid profile" refusal path never exercised the low-score threshold (1.5). All real demo requests scored far above it, so that threshold is untested by live data.
 
 ## Future Improvements
 - Add more songs per genre, and a genre/mood synonym map so "piano" and "relaxed" map on purpose.
