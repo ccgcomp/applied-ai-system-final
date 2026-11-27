@@ -1,0 +1,54 @@
+"""Eval script: runs predefined requests through the real pipeline and prints a pass/fail summary.
+
+  python -m src.eval_rag
+"""
+
+from src.llm_client import GeminiClient, LLMUnavailable
+from src.rag_pipeline import answer_request, setup_logging
+from src.recommender import load_songs
+
+# (request, expected status, expected genre or None, expected mood or None)
+CASES = [
+    ("something upbeat for the gym", "ok", None, None),
+    ("calm lofi music to study to", "ok", "lofi", "chill"),
+    ("heavy angry metal", "ok", "metal", "angry"),
+    ("sad piano music for a rainy day", "ok", "classical", "sad"),
+    ("a song about my dog's birthday in Klingon", "refused", None, None),
+    ("", "refused", None, None),
+]
+
+
+def check(result: dict, status: str, genre, mood) -> bool:
+    """A case passes if the status matches and any expected genre/mood was parsed."""
+    if result["status"] != status:
+        return False
+    if status == "ok":
+        if genre and result["profile"]["genre"] != genre:
+            return False
+        if mood and result["profile"]["mood"] != mood:
+            return False
+        return result["grounded"]
+    return True
+
+
+def main() -> None:
+    setup_logging()
+    songs = load_songs("data/songs.csv")
+    try:
+        client = GeminiClient()
+    except LLMUnavailable as exc:
+        print(f"LLM features are disabled: {exc}")
+        return
+    passed = 0
+    for request, status, genre, mood in CASES:
+        try:
+            ok = check(answer_request(request, songs, client), status, genre, mood)
+        except LLMUnavailable:
+            ok = False
+        passed += ok
+        print(f"{'PASS' if ok else 'FAIL'}  {request!r} (expected {status})")
+    print(f"\n{passed} of {len(CASES)} passed")
+
+
+if __name__ == "__main__":
+    main()
