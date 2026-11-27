@@ -1,0 +1,24 @@
+flowchart TD
+    U[User types a plain-English request<br/>src/app_main.py] --> E{Empty request?}
+    E -- yes --> R1[Refuse: please type a request]
+    E -- no --> P[Gemini parse step<br/>constrained prompt: catalog genres and moods only<br/>src/rag_pipeline.build_parse_prompt]
+    V[(data/songs.csv<br/>18 songs, genre/mood vocabulary)] --> P
+    P --> VAL{validate_profile<br/>valid JSON, genre/mood in catalog?}
+    VAL -- no --> R2[Refuse: nothing maps to the catalog]
+    VAL -- yes --> S[Retrieve: recommend_songs<br/>score_song weights genre 2.0 / mood 1.0 / energy]
+    V --> S
+    S --> G{Top score >= 1.5?}
+    G -- no --> R3[Refuse: low top score]
+    G -- yes --> X[Gemini explain step<br/>sees ONLY the retrieved songs and score reasons]
+    X --> C{explanation_is_grounded?<br/>names no un-retrieved catalog song}
+    C -- no --> T[Fallback: template explanation from score reasons]
+    C -- yes --> O[Output: profile, top 3 songs, explanation]
+    T --> O
+    P -.-> L[(logs/app.log)]
+    R2 -.-> L
+    R3 -.-> L
+    X -.-> L
+    O --> H[Human review: README sample interactions]
+    EV[src/eval_rag.py and pytest tests/test_rag_pipeline.py<br/>automated checks of validation, refusal, grounding] -.-> VAL
+    EV -.-> G
+    EV -.-> C
