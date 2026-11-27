@@ -3,9 +3,13 @@
   python -m src.eval_rag
 """
 
+import time
+
 from src.llm_client import GeminiClient, LLMUnavailable
 from src.rag_pipeline import answer_request, setup_logging
 from src.recommender import load_songs
+
+PAUSE_SECONDS = 9
 
 # (request, expected status, expected genre or None, expected mood or None)
 CASES = [
@@ -39,15 +43,18 @@ def main() -> None:
     except LLMUnavailable as exc:
         print(f"LLM features are disabled: {exc}")
         return
-    passed = 0
+    passed = errors = 0
     for request, status, genre, mood in CASES:
         try:
             ok = check(answer_request(request, songs, client), status, genre, mood)
         except LLMUnavailable:
-            ok = False
+            errors += 1
+            print(f"ERROR {request!r} (Gemini unavailable, e.g. free-tier rate limit; not counted)")
+            continue
         passed += ok
         print(f"{'PASS' if ok else 'FAIL'}  {request!r} (expected {status})")
-    print(f"\n{passed} of {len(CASES)} passed")
+        time.sleep(PAUSE_SECONDS)  # stay under the free-tier 15 requests/minute limit
+    print(f"\n{passed} of {len(CASES) - errors} passed ({errors} errored)")
 
 
 if __name__ == "__main__":
